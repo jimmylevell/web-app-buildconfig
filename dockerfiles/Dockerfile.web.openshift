@@ -1,0 +1,9 @@
+# Dockerfile for running a NGINX web application in a container
+
+# Use the official unprivileged NGINX image to run the process as a
+# non-root user for better security (listens on port 8080)
+FROM docker.io/nginxinc/nginx-unprivileged
+
+# Copy the web application assets from the local /app/web directory
+# to the default NGINX document root
+COPY /app/web /usr/share/nginx/html

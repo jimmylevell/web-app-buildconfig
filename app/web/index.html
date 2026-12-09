@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web App auf OpenShift</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+    main {
+      text-align: center;
+      padding: 2rem;
+    }
+    .version {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      background: #2563eb;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Hallo OpenShift!</h1>
+    <p>Diese Seite läuft in einem nginx-unprivileged Container.</p>
+    <!-- Ändern Sie die Versionsnummer, um ein Update sichtbar zu machen -->
+    <span class="version">Version 1</span>
+  </main>
+</body>
+</html>
