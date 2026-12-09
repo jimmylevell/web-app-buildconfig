@@ -1,141 +1,15 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Auftrag 6.5: OpenShift BuildConfig &amp; ImageStream</title>
-<style>
-  :root {
-    --text: #1f2937;
-    --muted: #6b7280;
-    --accent: #c00;
-    --accent-soft: #fdecec;
-    --border: #e5e7eb;
-    --code-bg: #f6f8fa;
-    --info: #1d4ed8;
-    --info-soft: #eff6ff;
-    --warn: #b45309;
-    --warn-soft: #fffbeb;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: var(--text);
-    line-height: 1.6;
-    background: #fff;
-  }
-  main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
-  h1 { font-size: 1.9rem; margin: 0 0 .5rem; }
-  h2 {
-    font-size: 1.35rem;
-    margin: 2.5rem 0 .75rem;
-    padding-bottom: .3rem;
-    border-bottom: 2px solid var(--border);
-  }
-  h3 { font-size: 1.1rem; margin: 1.75rem 0 .5rem; }
-  .lead { font-size: 1.05rem; color: #374151; }
-  code {
-    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-    font-size: .9em;
-    background: var(--code-bg);
-    padding: .1em .35em;
-    border-radius: 4px;
-  }
-  pre {
-    background: var(--code-bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: .9rem 1rem;
-    overflow-x: auto;
-    font-size: .88rem;
-    line-height: 1.5;
-  }
-  pre code { background: none; padding: 0; font-size: inherit; }
-  .file {
-    display: inline-block;
-    margin-top: .75rem;
-    font-family: ui-monospace, Consolas, monospace;
-    font-size: .85rem;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .file + pre { margin-top: .25rem; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
-  th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; vertical-align: top; }
-  th { background: #f9fafb; }
-  .box {
-    border-left: 4px solid;
-    border-radius: 4px;
-    padding: .75rem 1rem;
-    margin: 1.25rem 0;
-  }
-  .box p { margin: .25rem 0; }
-  .box ul { margin: .25rem 0; padding-left: 1.25rem; }
-  .info { border-color: var(--info); background: var(--info-soft); }
-  .warn { border-color: var(--warn); background: var(--warn-soft); }
-  .think { border-color: var(--accent); background: var(--accent-soft); }
+<!--
+  Moodle-Textseite: Inhalt in den Editor einfügen (Quellcode-Ansicht </>).
+  Nur Moodle/Bootstrap-Klassen und Inline-Styles – kein <style>-Block, da Moodle diesen entfernt.
+-->
 
-  /* Ablauf-Diagramm */
-  .flow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: .4rem;
-    margin: 1.25rem 0;
-  }
-  .flow .step {
-    flex: 1 1 120px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: .6rem .5rem;
-    text-align: center;
-    font-size: .85rem;
-    background: #fafafa;
-  }
-  .flow .step strong { display: block; font-size: .95rem; }
-  .flow .step small { color: var(--muted); }
-  .flow .arrow { align-self: center; color: var(--muted); font-size: 1.2rem; }
-  .flow .new { border-color: var(--accent); background: var(--accent-soft); }
-  .legend { font-size: .85rem; color: var(--muted); margin-top: -.5rem; }
+<p>In Auftrag 6.3 haben Sie das Container-Image lokal mit Docker gebaut, nach ghcr.io gepusht und das Deployment danach von Hand neu gestartet. In diesem Auftrag übernimmt OpenShift diese Schritte: Es holt Ihren Code direkt aus GitHub, baut das Image <em>im Cluster</em>, speichert es in der internen Registry und rollt die neue Version automatisch aus.</p>
 
-  ol.steps > li { margin-bottom: .4rem; }
-  .bonus-tag {
-    display: inline-block;
-    font-size: .75rem;
-    font-weight: 600;
-    color: #fff;
-    background: var(--accent);
-    border-radius: 999px;
-    padding: .1rem .6rem;
-    vertical-align: middle;
-    margin-left: .4rem;
-  }
-  @media print {
-    pre { white-space: pre-wrap; }
-    h2 { break-after: avoid; }
-  }
-</style>
-</head>
-<body>
-<main>
+<p>Dafür brauchen Sie nicht einmal ein Dockerfile: OpenShift verwendet <strong>Source-to-Image (S2I)</strong>. Sie geben nur Ihre HTML-Dateien ab, und ein von OpenShift bereitgestelltes nginx-Builder-Image macht daraus ein fertiges Container-Image.</p>
 
-<h1>Auftrag 6.5: OpenShift BuildConfig &amp; ImageStream</h1>
-<p class="lead">
-  In Auftrag 6.3 haben Sie das Container-Image lokal mit Docker gebaut, nach ghcr.io gepusht und
-  das Deployment danach von Hand neu gestartet. In diesem Auftrag übernimmt OpenShift diese Schritte:
-  Es holt Ihren Code direkt aus GitHub, baut das Image <em>im Cluster</em>, speichert es in der
-  internen Registry und rollt die neue Version automatisch aus.
-</p>
-<p class="lead">
-  Dafür brauchen Sie nicht einmal ein Dockerfile: OpenShift verwendet <strong>Source-to-Image (S2I)</strong>.
-  Sie geben nur Ihre HTML-Dateien ab, und ein von OpenShift bereitgestelltes nginx-Builder-Image
-  macht daraus ein fertiges Container-Image.
-</p>
-
-<div class="box info">
-  <p><strong>Lernziele</strong></p>
-  <ul>
+<div class="alert alert-info" role="note">
+  <p><strong>🎯 Lernziele</strong></p>
+  <ul style="margin-bottom: 0;">
     <li>Sie erklären, was eine <strong>BuildConfig</strong>, ein <strong>Build</strong> und ein <strong>ImageStream</strong> sind.</li>
     <li>Sie lassen OpenShift mit Source-to-Image ein Image direkt aus Ihrem Git-Repository bauen.</li>
     <li>Sie verbinden das Deployment so mit dem ImageStream, dass jeder neue Build automatisch ausgerollt wird.</li>
@@ -144,92 +18,98 @@
 </div>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Ausgangslage</h2>
+<h3>Ausgangslage</h3>
 <p>Sie erhalten ein Startprojekt. Es entspricht dem Stand nach Auftrag 6.3:</p>
-<table>
-  <tr><th>Pfad</th><th>Inhalt</th></tr>
-  <tr><td><code>app/web/index.html</code></td><td>Die HTML-Seite (mit einer Versionsanzeige)</td></tr>
-  <tr><td><code>dockerfiles/Dockerfile.web.openshift</code></td><td>Dockerfile aus 6.3 – nur noch für den lokalen Test mit Docker, OpenShift braucht es nicht</td></tr>
-  <tr><td><code>openshift/030-Deployment.yml</code></td><td>Deployment – zieht das Image noch von ghcr.io</td></tr>
-  <tr><td><code>openshift/040-Service.yml</code></td><td>Service auf Port 8080</td></tr>
-  <tr><td><code>openshift/050-Route.yml</code></td><td>HTTPS-Route (edge)</td></tr>
+<table class="table table-bordered table-sm">
+  <thead>
+    <tr><th>Pfad</th><th>Inhalt</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>app/web/index.html</code></td><td>Die HTML-Seite (mit einer Versionsanzeige)</td></tr>
+    <tr><td><code>dockerfiles/Dockerfile.web.openshift</code></td><td>Dockerfile aus 6.3 – nur noch für den lokalen Test mit Docker, OpenShift braucht es nicht</td></tr>
+    <tr><td><code>openshift/030-Deployment.yml</code></td><td>Deployment – zieht das Image noch von ghcr.io</td></tr>
+    <tr><td><code>openshift/040-Service.yml</code></td><td>Service auf Port 8080</td></tr>
+    <tr><td><code>openshift/050-Route.yml</code></td><td>HTTPS-Route (edge)</td></tr>
+  </tbody>
 </table>
-<p>
-  Die Nummern <code>010</code> und <code>020</code> sind noch frei. Dort legen Sie in diesem Auftrag den
-  ImageStream und die BuildConfig an. Da <code>oc apply -f openshift</code> die Dateien alphabetisch
-  verarbeitet, entstehen sie so vor dem Deployment.
-</p>
+<p>Die Nummern <code>010</code> und <code>020</code> sind noch frei. Dort legen Sie in diesem Auftrag den ImageStream und die BuildConfig an. Da <code>oc apply -f openshift</code> die Dateien alphabetisch verarbeitet, entstehen sie so vor dem Deployment.</p>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Die neuen Begriffe</h2>
-<table>
-  <tr><th>Objekt</th><th>Was es ist</th><th>Vergleich mit 6.3</th></tr>
-  <tr>
-    <td><strong>BuildConfig</strong></td>
-    <td>Das «Rezept» für einen Build: <em>woher</em> der Code kommt (Git-Repo), <em>wie</em> gebaut wird (Builder-Image) und <em>wohin</em> das Image geht.</td>
-    <td>Ersetzt Ihr <code>docker build</code></td>
-  </tr>
-  <tr>
-    <td><strong>Source-to-Image (S2I)</strong></td>
-    <td>Eine Build-Strategie: Ein <em>Builder-Image</em> (hier nginx) nimmt Ihren Quellcode und baut daraus ein lauffähiges Image – ohne Dockerfile.</td>
-    <td>Ersetzt Ihr Dockerfile</td>
-  </tr>
-  <tr>
-    <td><strong>Build</strong></td>
-    <td>Ein einzelner Durchlauf der BuildConfig (<code>web-app-1</code>, <code>web-app-2</code>, …). Er läuft als eigener Pod im Cluster.</td>
-    <td>Ein einzelner Aufruf von <code>docker build</code></td>
-  </tr>
-  <tr>
-    <td><strong>ImageStream</strong></td>
-    <td>Ein Verweis auf Images in der internen OpenShift-Registry. Ein Tag wie <code>web-app:latest</code> zeigt auf ein bestimmtes Image.</td>
-    <td>Ersetzt ghcr.io und <code>docker push</code></td>
-  </tr>
-  <tr>
-    <td><strong>Image-Trigger</strong></td>
-    <td>Eine Annotation am Deployment: Sobald der ImageStream-Tag auf ein neues Image zeigt, rollt OpenShift das Deployment neu aus.</td>
-    <td>Ersetzt <code>oc rollout restart</code></td>
-  </tr>
+<h3>Die neuen Begriffe</h3>
+<table class="table table-bordered table-sm">
+  <thead>
+    <tr><th>Objekt</th><th>Was es ist</th><th>Vergleich mit 6.3</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>BuildConfig</strong></td>
+      <td>Das «Rezept» für einen Build: <em>woher</em> der Code kommt (Git-Repo), <em>wie</em> gebaut wird (Builder-Image) und <em>wohin</em> das Image geht.</td>
+      <td>Ersetzt Ihr <code>docker build</code></td>
+    </tr>
+    <tr>
+      <td><strong>Source-to-Image (S2I)</strong></td>
+      <td>Eine Build-Strategie: Ein <em>Builder-Image</em> (hier nginx) nimmt Ihren Quellcode und baut daraus ein lauffähiges Image – ohne Dockerfile.</td>
+      <td>Ersetzt Ihr Dockerfile</td>
+    </tr>
+    <tr>
+      <td><strong>Build</strong></td>
+      <td>Ein einzelner Durchlauf der BuildConfig (<code>web-app-1</code>, <code>web-app-2</code>, …). Er läuft als eigener Pod im Cluster.</td>
+      <td>Ein einzelner Aufruf von <code>docker build</code></td>
+    </tr>
+    <tr>
+      <td><strong>ImageStream</strong></td>
+      <td>Ein Verweis auf Images in der internen OpenShift-Registry. Ein Tag wie <code>web-app:latest</code> zeigt auf ein bestimmtes Image.</td>
+      <td>Ersetzt ghcr.io und <code>docker push</code></td>
+    </tr>
+    <tr>
+      <td><strong>Image-Trigger</strong></td>
+      <td>Eine Annotation am Deployment: Sobald der ImageStream-Tag auf ein neues Image zeigt, rollt OpenShift das Deployment neu aus.</td>
+      <td>Ersetzt <code>oc rollout restart</code></td>
+    </tr>
+  </tbody>
 </table>
 
-<div class="flow">
-  <div class="step"><strong>GitHub</strong><small>Ihr Repository</small></div>
-  <div class="arrow">→</div>
-  <div class="step new"><strong>BuildConfig</strong><small>020-BuildConfig.yml</small></div>
-  <div class="arrow">→</div>
-  <div class="step new"><strong>Build-Pod</strong><small>S2I mit nginx</small></div>
-  <div class="arrow">→</div>
-  <div class="step new"><strong>ImageStream</strong><small>web-app:latest</small></div>
-  <div class="arrow">→</div>
-  <div class="step"><strong>Deployment</strong><small>030-Deployment.yml</small></div>
-  <div class="arrow">→</div>
-  <div class="step"><strong>Pod</strong><small>Ihre Webseite</small></div>
-</div>
-<p class="legend">Rot markiert: in diesem Auftrag neu.</p>
+<p><strong>Ablauf</strong> (rot hinterlegt = in diesem Auftrag neu):</p>
+<table style="width: 100%; border-collapse: separate; border-spacing: 4px; text-align: center; font-size: 0.9em;">
+  <tbody>
+    <tr>
+      <td style="border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; background-color: #f8f9fa;"><strong>GitHub</strong><br><small>Ihr Repository</small></td>
+      <td style="width: 1.5em; color: #6c757d;">→</td>
+      <td style="border: 1px solid #dc3545; border-radius: 6px; padding: 8px; background-color: #fdecec;"><strong>BuildConfig</strong><br><small>020-BuildConfig.yml</small></td>
+      <td style="width: 1.5em; color: #6c757d;">→</td>
+      <td style="border: 1px solid #dc3545; border-radius: 6px; padding: 8px; background-color: #fdecec;"><strong>Build-Pod</strong><br><small>S2I mit nginx</small></td>
+      <td style="width: 1.5em; color: #6c757d;">→</td>
+      <td style="border: 1px solid #dc3545; border-radius: 6px; padding: 8px; background-color: #fdecec;"><strong>ImageStream</strong><br><small>web-app:latest</small></td>
+      <td style="width: 1.5em; color: #6c757d;">→</td>
+      <td style="border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; background-color: #f8f9fa;"><strong>Deployment</strong><br><small>030-Deployment.yml</small></td>
+      <td style="width: 1.5em; color: #6c757d;">→</td>
+      <td style="border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; background-color: #f8f9fa;"><strong>Pod</strong><br><small>Ihre Webseite</small></td>
+    </tr>
+  </tbody>
+</table>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Schritt 1: Vorbereitung</h2>
-<ol class="steps">
+<h3>Schritt 1: Vorbereitung</h3>
+<ol>
   <li>Erstellen Sie auf GitHub ein neues, <strong>öffentliches</strong> Repository, z.&nbsp;B. <code>web-app-buildconfig</code>.</li>
   <li>Pushen Sie das Startprojekt in dieses Repository:
-<pre><code>git remote add origin https://github.com/&lt;Github-Username&gt;/web-app-buildconfig.git
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>git remote add origin https://github.com/&lt;Github-Username&gt;/web-app-buildconfig.git
 git push -u origin main</code></pre>
   </li>
   <li>Melden Sie sich mit <code>oc login</code> an und wechseln Sie in Ihr Projekt (<code>oc project &lt;projekt&gt;</code>).</li>
   <li>Falls Ihre Ressourcen aus Auftrag 6.3 noch laufen, löschen Sie sie:
-<pre><code>oc delete all --selector=app=web-app</code></pre>
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>oc delete all --selector=app=web-app</code></pre>
   </li>
 </ol>
 
-<div class="box warn">
-  <p><strong>Warum öffentlich?</strong> OpenShift muss Ihren Code von GitHub klonen können. Bei einem privaten
-  Repository bräuchte die BuildConfig zusätzlich ein Secret mit Zugangsdaten. Das lassen wir hier weg.</p>
+<div class="alert alert-warning" role="note">
+  <strong>⚠️ Warum öffentlich?</strong> OpenShift muss Ihren Code von GitHub klonen können. Bei einem privaten Repository bräuchte die BuildConfig zusätzlich ein Secret mit Zugangsdaten. Das lassen wir hier weg.
 </div>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Schritt 2: ImageStream anlegen</h2>
+<h3>Schritt 2: ImageStream anlegen</h3>
 <p>Erstellen Sie die Datei <code>openshift/010-ImageStream.yml</code>:</p>
-<span class="file">openshift/010-ImageStream.yml</span>
-<pre><code>---
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>---
 kind: ImageStream
 apiVersion: image.openshift.io/v1
 metadata:
@@ -240,16 +120,12 @@ metadata:
 spec:
   lookupPolicy:
     local: true</code></pre>
-<p>
-  <code>lookupPolicy.local: true</code> erlaubt es, im Deployment einfach <code>image: web-app:latest</code>
-  zu schreiben. OpenShift sucht das Image dann im ImageStream statt auf Docker Hub.
-</p>
+<p><code>lookupPolicy.local: true</code> erlaubt es, im Deployment einfach <code>image: web-app:latest</code> zu schreiben. OpenShift sucht das Image dann im ImageStream statt auf Docker Hub.</p>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Schritt 3: BuildConfig anlegen</h2>
-<p>Erstellen Sie die Datei <code>openshift/020-BuildConfig.yml</code> und ergänzen Sie die beiden markierten Stellen:</p>
-<span class="file">openshift/020-BuildConfig.yml</span>
-<pre><code>---
+<h3>Schritt 3: BuildConfig anlegen</h3>
+<p>Erstellen Sie die Datei <code>openshift/020-BuildConfig.yml</code> und ergänzen Sie die beiden markierten Stellen (<code>← anpassen</code>):</p>
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>---
 kind: BuildConfig
 apiVersion: build.openshift.io/v1
 metadata:
@@ -282,35 +158,24 @@ spec:
   triggers:
     - type: ConfigChange</code></pre>
 
-<div class="box info">
-  <p><strong>Tipp:</strong> <code>contextDir</code> ist relativ zum Wurzelverzeichnis des Repositorys.
-  Nur dieser Ordner wird an das Builder-Image übergeben, und nginx liefert dessen Inhalt als Webseite aus.
-  Schauen Sie in der Ordnerstruktur nach, wo die <code>index.html</code> liegt.</p>
-  <p>Der Trigger <code>ConfigChange</code> startet automatisch einen ersten Build, sobald die BuildConfig
-  angelegt wird.</p>
+<div class="alert alert-info" role="note">
+  <p><strong>💡 Tipp:</strong> <code>contextDir</code> ist relativ zum Wurzelverzeichnis des Repositorys. Nur dieser Ordner wird an das Builder-Image übergeben, und nginx liefert dessen Inhalt als Webseite aus. Schauen Sie in der Ordnerstruktur nach, wo die <code>index.html</code> liegt.</p>
+  <p style="margin-bottom: 0;">Der Trigger <code>ConfigChange</code> startet automatisch einen ersten Build, sobald die BuildConfig angelegt wird.</p>
 </div>
 
-<div class="box warn">
-  <p><strong>Warum nicht unser Dockerfile?</strong> OpenShift kann auch mit einem Dockerfile bauen
-  (<code>type: Docker</code>). Auf APPUiO ist diese Strategie aus Sicherheitsgründen aber gesperrt –
-  Sie würden die Fehlermeldung <code>build strategy Docker is not allowed</code> erhalten.
-  S2I ist der typische OpenShift-Weg: Das Builder-Image wird von der Plattform gepflegt und läuft
-  bereits ohne Root-Rechte auf Port 8080 – genau wie <code>nginx-unprivileged</code> in Auftrag 6.3.</p>
+<div class="alert alert-warning" role="note">
+  <strong>⚠️ Warum nicht unser Dockerfile?</strong> OpenShift kann auch mit einem Dockerfile bauen (<code>type: Docker</code>). Auf APPUiO ist diese Strategie aus Sicherheitsgründen aber gesperrt – Sie würden die Fehlermeldung <code>build strategy Docker is not allowed</code> erhalten. S2I ist der typische OpenShift-Weg: Das Builder-Image wird von der Plattform gepflegt und läuft bereits ohne Root-Rechte auf Port 8080 – genau wie <code>nginx-unprivileged</code> in Auftrag 6.3.
 </div>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Schritt 4: Deployment anpassen</h2>
+<h3>Schritt 4: Deployment anpassen</h3>
 <p>Passen Sie <code>openshift/030-Deployment.yml</code> an zwei Stellen an:</p>
-<ol class="steps">
-  <li>
-    <strong>Image:</strong> Ersetzen Sie das ghcr.io-Image durch den ImageStream-Tag:
-<pre><code>image: web-app:latest</code></pre>
+<ol>
+  <li><strong>Image:</strong> Ersetzen Sie das ghcr.io-Image durch den ImageStream-Tag:
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>image: web-app:latest</code></pre>
   </li>
-  <li>
-    <strong>Image-Trigger:</strong> Ergänzen Sie unter <code>metadata</code> folgende Annotation.
-    Sie sagt OpenShift: «Wenn sich <code>web-app:latest</code> ändert, setze das neue Image im Container
-    <code>web-app</code> ein.»
-<pre><code>metadata:
+  <li><strong>Image-Trigger:</strong> Ergänzen Sie unter <code>metadata</code> folgende Annotation. Sie sagt OpenShift: «Wenn sich <code>web-app:latest</code> ändert, setze das neue Image im Container <code>web-app</code> ein.»
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>metadata:
   name: web-app
   annotations:
     image.openshift.io/triggers: &gt;-
@@ -320,14 +185,13 @@ spec:
 </ol>
 <p><code>040-Service.yml</code> und <code>050-Route.yml</code> bleiben unverändert.</p>
 
-<div class="box warn">
-  <p>Committen und pushen Sie Ihre Änderungen. Die BuildConfig selbst wird zwar mit <code>oc apply</code>
-  angelegt, aber der Build holt den Code <strong>aus GitHub</strong> – nicht von Ihrem Laptop.</p>
+<div class="alert alert-warning" role="note">
+  <strong>⚠️ Wichtig:</strong> Committen und pushen Sie Ihre Änderungen. Die BuildConfig selbst wird zwar mit <code>oc apply</code> angelegt, aber der Build holt den Code <strong>aus GitHub</strong> – nicht von Ihrem Laptop.
 </div>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Schritt 5: Deployen und beobachten</h2>
-<pre><code># Alle Ressourcen anlegen (010 → 050)
+<h3>Schritt 5: Deployen und beobachten</h3>
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code># Alle Ressourcen anlegen (010 → 050)
 oc apply -f openshift
 
 # Den Build live mitverfolgen
@@ -343,37 +207,34 @@ oc describe is web-app
 # Route abrufen und Webseite testen
 oc get routes</code></pre>
 
-<div class="box think">
-  <p><strong>Beobachten Sie und notieren Sie:</strong></p>
+<div class="alert alert-secondary" role="note">
+  <p><strong>🔍 Beobachten Sie und notieren Sie:</strong></p>
   <ul>
     <li>Welche Pods sehen Sie während des Builds? Was ist der Pod <code>web-app-1-build</code>?</li>
     <li>Welches Builder-Image wird im Build-Log verwendet? Welche Dateien werden hineinkopiert?</li>
     <li>Wohin wird das Image am Ende des Logs gepusht?</li>
   </ul>
-  <p>Hinweis: Bevor der erste Build fertig ist, kann der Web-App-Pod kurz im Status
-  <code>ImagePullBackOff</code> stehen – das Image existiert ja noch nicht. Sobald der Build fertig ist,
-  löst sich das von selbst.</p>
+  <p style="margin-bottom: 0;"><em>Hinweis:</em> Bevor der erste Build fertig ist, kann der Web-App-Pod kurz im Status <code>ImagePullBackOff</code> stehen – das Image existiert ja noch nicht. Sobald der Build fertig ist, löst sich das von selbst.</p>
 </div>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Schritt 6: Eine neue Version ausrollen</h2>
-<ol class="steps">
+<h3>Schritt 6: Eine neue Version ausrollen</h3>
+<ol>
   <li>Ändern Sie in <code>app/web/index.html</code> den Text <code>Version 1</code> zu <code>Version 2</code>.</li>
   <li>Committen und pushen Sie die Änderung nach GitHub.</li>
   <li>Starten Sie einen neuen Build:
-<pre><code>oc start-build web-app --follow</code></pre>
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>oc start-build web-app --follow</code></pre>
   </li>
   <li>Beobachten Sie, wie das Deployment automatisch ausgerollt wird:
-<pre><code>oc get pods -w
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>oc get pods -w
 oc get builds</code></pre>
   </li>
   <li>Laden Sie die Webseite neu – Sie sollten <strong>Version 2</strong> sehen.</li>
 </ol>
 
-<div class="box think">
-  <p><strong>Vergleich mit Auftrag 6.3:</strong> Welche der folgenden Schritte mussten Sie dieses Mal
-  <em>nicht</em> mehr selbst ausführen?</p>
-  <ul>
+<div class="alert alert-secondary" role="note">
+  <p><strong>🔍 Vergleich mit Auftrag 6.3:</strong> Welche der folgenden Schritte mussten Sie dieses Mal <em>nicht</em> mehr selbst ausführen?</p>
+  <ul style="margin-bottom: 0;">
     <li><code>docker build</code></li>
     <li><code>docker push</code></li>
     <li><code>oc rollout restart deployment/web-app</code></li>
@@ -381,18 +242,15 @@ oc get builds</code></pre>
 </div>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Schritt 7: Build per GitHub-Webhook auslösen <span class="bonus-tag">Bonus</span></h2>
-<p>
-  Noch müssen Sie <code>oc start-build</code> von Hand aufrufen. Mit einem Webhook meldet GitHub jeden
-  Push direkt an OpenShift – dann genügt ein <code>git push</code>.
-</p>
-<ol class="steps">
+<h3>Schritt 7: Build per GitHub-Webhook auslösen <span class="badge badge-danger bg-danger">Bonus</span></h3>
+<p>Noch müssen Sie <code>oc start-build</code> von Hand aufrufen. Mit einem Webhook meldet GitHub jeden Push direkt an OpenShift – dann genügt ein <code>git push</code>.</p>
+<ol>
   <li>Legen Sie ein Secret für den Webhook an (der Wert ist frei wählbar, z.&nbsp;B. eine Zufallszeichenfolge):
-<pre><code>oc create secret generic web-app-github-webhook \
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>oc create secret generic web-app-github-webhook \
   --from-literal=WebHookSecretKey=&lt;zufaelliger-wert&gt;</code></pre>
   </li>
   <li>Ergänzen Sie in der BuildConfig einen zweiten Trigger und wenden Sie die Datei erneut an:
-<pre><code>  triggers:
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>  triggers:
     - type: ConfigChange
     - type: GitHub
       github:
@@ -400,7 +258,7 @@ oc get builds</code></pre>
           name: web-app-github-webhook</code></pre>
   </li>
   <li>Lesen Sie die Webhook-URL aus. Ersetzen Sie darin <code>&lt;secret&gt;</code> durch Ihren Wert:
-<pre><code>oc describe bc/web-app</code></pre>
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code>oc describe bc/web-app</code></pre>
   </li>
   <li>Auf GitHub: <em>Settings → Webhooks → Add webhook</em>
     <ul>
@@ -409,66 +267,63 @@ oc get builds</code></pre>
       <li><strong>Secret:</strong> leer lassen (das Secret steckt bereits in der URL)</li>
     </ul>
   </li>
-  <li>Ändern Sie die Seite auf <code>Version 3</code>, pushen Sie – und schauen Sie mit
-  <code>oc get builds -w</code> zu, wie der Build von selbst startet.</li>
+  <li>Ändern Sie die Seite auf <code>Version 3</code>, pushen Sie – und schauen Sie mit <code>oc get builds -w</code> zu, wie der Build von selbst startet.</li>
 </ol>
 
-<div class="box warn">
-  <p>Das Secret gehört <strong>nicht</strong> ins Git-Repository. Darum wird es mit <code>oc create secret</code>
-  angelegt und in der BuildConfig nur per Name referenziert.</p>
+<div class="alert alert-warning" role="note">
+  <strong>⚠️ Sicherheit:</strong> Das Secret gehört <strong>nicht</strong> ins Git-Repository. Darum wird es mit <code>oc create secret</code> angelegt und in der BuildConfig nur per Name referenziert.
 </div>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Reflexion</h2>
-<div class="box think">
-  <ol>
+<h3>💡 Denkanstoss: Reflexion</h3>
+<div class="alert alert-secondary" role="note">
+  <ol style="margin-bottom: 0;">
     <li>Beschreiben Sie in eigenen Worten den Weg einer Änderung von <code>index.html</code> bis zur Webseite im Browser.</li>
     <li>Welche Vorteile hat es, das Image im Cluster zu bauen statt auf dem eigenen Laptop?</li>
     <li>S2I braucht kein Dockerfile. Was gewinnen Sie dadurch, und worauf verzichten Sie?</li>
-    <li>Welche Nachteile oder Grenzen sehen Sie? (Denken Sie z.&nbsp;B. an Tests, an andere Kubernetes-Plattformen
-      oder an den Ressourcenverbrauch im Cluster.)</li>
+    <li>Welche Nachteile oder Grenzen sehen Sie? (Denken Sie z.&nbsp;B. an Tests, an andere Kubernetes-Plattformen oder an den Ressourcenverbrauch im Cluster.)</li>
     <li>Wann würden Sie eher eine BuildConfig verwenden, wann eher eine CI/CD-Pipeline wie GitHub Actions?</li>
   </ol>
 </div>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Aufräumen</h2>
-<pre><code># Löscht Deployment, Service, Route, BuildConfig, Builds und ImageStream
+<h3>Aufräumen</h3>
+<pre style="background-color: #f6f8fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px;"><code># Löscht Deployment, Service, Route, BuildConfig, Builds und ImageStream
 oc delete all --selector=app=web-app
 
 # Falls Sie den Bonus gemacht haben
 oc delete secret web-app-github-webhook</code></pre>
 
 <!-- ───────────────────────────────────────────── -->
-<h2>Fehlersuche</h2>
-<table>
-  <tr><th>Symptom</th><th>Mögliche Ursache</th></tr>
-  <tr>
-    <td>Build schlägt beim Klonen fehl</td>
-    <td>Repository ist privat oder die <code>uri</code> ist falsch geschrieben.</td>
-  </tr>
-  <tr>
-    <td>Build meldet, dass der Ordner nicht existiert</td>
-    <td><code>contextDir</code> stimmt nicht, oder die Änderung ist noch nicht nach GitHub gepusht.</td>
-  </tr>
-  <tr>
-    <td>Build läuft, aber die Seite zeigt eine nginx-Standardseite oder 404</td>
-    <td><code>contextDir</code> zeigt auf den falschen Ordner – die <code>index.html</code> muss direkt darin liegen.</td>
-  </tr>
-  <tr>
-    <td><code>build strategy Docker is not allowed</code></td>
-    <td>Die BuildConfig verwendet <code>type: Docker</code>. Verwenden Sie <code>type: Source</code> (S2I).</td>
-  </tr>
-  <tr>
-    <td>Pod bleibt in <code>ImagePullBackOff</code></td>
-    <td>Der Build ist noch nicht fertig oder fehlgeschlagen (<code>oc get builds</code>), oder der Image-Trigger im Deployment fehlt.</td>
-  </tr>
-  <tr>
-    <td>Neuer Build ist fertig, aber die Seite zeigt noch die alte Version</td>
-    <td>Prüfen Sie die Annotation <code>image.openshift.io/triggers</code> und ob der Containername darin (<code>web-app</code>) stimmt.</td>
-  </tr>
+<h3>Fehlersuche</h3>
+<table class="table table-bordered table-sm">
+  <thead>
+    <tr><th>Symptom</th><th>Mögliche Ursache</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Build schlägt beim Klonen fehl</td>
+      <td>Repository ist privat oder die <code>uri</code> ist falsch geschrieben.</td>
+    </tr>
+    <tr>
+      <td>Build meldet, dass der Ordner nicht existiert</td>
+      <td><code>contextDir</code> stimmt nicht, oder die Änderung ist noch nicht nach GitHub gepusht.</td>
+    </tr>
+    <tr>
+      <td>Build läuft, aber die Seite zeigt eine nginx-Standardseite oder 404</td>
+      <td><code>contextDir</code> zeigt auf den falschen Ordner – die <code>index.html</code> muss direkt darin liegen.</td>
+    </tr>
+    <tr>
+      <td><code>build strategy Docker is not allowed</code></td>
+      <td>Die BuildConfig verwendet <code>type: Docker</code>. Verwenden Sie <code>type: Source</code> (S2I).</td>
+    </tr>
+    <tr>
+      <td>Pod bleibt in <code>ImagePullBackOff</code></td>
+      <td>Der Build ist noch nicht fertig oder fehlgeschlagen (<code>oc get builds</code>), oder der Image-Trigger im Deployment fehlt.</td>
+    </tr>
+    <tr>
+      <td>Neuer Build ist fertig, aber die Seite zeigt noch die alte Version</td>
+      <td>Prüfen Sie die Annotation <code>image.openshift.io/triggers</code> und ob der Containername darin (<code>web-app</code>) stimmt.</td>
+    </tr>
+  </tbody>
 </table>
-
-</main>
-</body>
-</html>
